@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Vibe Check — PaperClaw</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --amber: #DA7756;
+    --amber-light: #E8956F;
+    --amber-dim: #C4623E;
+    --bg: #0D0F11;
+    --surface: #1E2227;
+    --elevated: #252A30;
+    --text: #E8E4DF;
+    --stone: #9B9690;
+    --muted: #6B6660;
+    --green: #7EC699;
+    --blue: #6BA3BE;
+    --red: #E06C75;
+    --purple: #B48EAD;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', monospace; font-weight: 300; line-height: 1.7; }
+  body { padding: 48px 24px 96px; max-width: 980px; margin: 0 auto; }
+  a { color: var(--amber); }
+  h1, h2, h3 { font-weight: 700; letter-spacing: -1.5px; margin: 0 0 12px; }
+  h1 { font-size: 40px; letter-spacing: -2px; }
+  h2 { font-size: 22px; letter-spacing: -1px; margin-top: 48px; }
+  h3 { font-size: 16px; letter-spacing: 0; font-weight: 600; }
+  .caption { font-size: 10px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+  .prompt::before { content: "$ "; color: var(--green); }
+
+  header { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; padding-bottom: 32px; border-bottom: 1px solid var(--elevated); }
+  header .meta { font-size: 13px; color: var(--stone); }
+  header .meta b { color: var(--text); font-weight: 500; }
+
+  .gauge { --pct: 0; width: 160px; height: 160px; border-radius: 50%; background: conic-gradient(var(--amber) calc(var(--pct) * 1%), var(--elevated) 0); display: grid; place-items: center; position: relative; animation: spin 1.2s ease-out; }
+  .gauge::before { content: ""; position: absolute; inset: 12px; border-radius: 50%; background: var(--bg); }
+  .gauge .num { position: relative; font-size: 38px; font-weight: 700; letter-spacing: -2px; }
+  .gauge .num small { font-size: 14px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  @keyframes spin { from { background: conic-gradient(var(--amber) 0%, var(--elevated) 0); } }
+
+  .tldr { background: var(--surface); border-left: 3px solid var(--amber); padding: 24px 28px; margin: 32px 0; border-radius: 4px; }
+  .tldr .row { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 6px 0; font-size: 14px; }
+  .tldr .row .k { color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; align-self: center; }
+  .tldr .row .v { color: var(--text); }
+  .tldr .verdict { color: var(--amber-light); font-weight: 500; font-size: 16px; }
+
+  .categories { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 24px 0 32px; }
+  .cat { background: var(--surface); padding: 20px; border-radius: 4px; border: 1px solid var(--elevated); }
+  .cat .icon { font-size: 24px; margin-bottom: 8px; }
+  .cat .title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .cat .score { font-size: 11px; color: var(--muted); margin: 4px 0 10px; letter-spacing: 1px; }
+  .cat .badge { display: inline-block; font-size: 10px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 99px; }
+  .cat .badge.earned { background: rgba(218, 119, 86, 0.15); color: var(--amber-light); border: 1px solid var(--amber-dim); }
+  .cat .badge.locked { background: var(--elevated); color: var(--muted); border: 1px solid var(--elevated); }
+
+  .items { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+  details.item { background: var(--surface); border-radius: 4px; border: 1px solid var(--elevated); overflow: hidden; }
+  details.item[data-vibe="bad"] { border-left: 3px solid var(--red); }
+  details.item[data-vibe="warn"] { border-left: 3px solid var(--purple); }
+  details.item[data-vibe="ok"] { border-left: 3px solid var(--blue); }
+  details.item[data-vibe="great"] { border-left: 3px solid var(--green); }
+  details.item[data-vibe="na"] { border-left: 3px solid var(--muted); opacity: 0.7; }
+  summary { padding: 14px 20px; cursor: pointer; list-style: none; display: grid; grid-template-columns: 32px 1fr auto; gap: 16px; align-items: center; font-size: 14px; }
+  summary::-webkit-details-marker { display: none; }
+  summary .n { color: var(--muted); font-size: 11px; font-weight: 500; }
+  summary .name { color: var(--text); font-weight: 400; }
+  summary .vibe { font-size: 11px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; color: var(--stone); }
+  .item .body { padding: 0 20px 20px 68px; font-size: 13px; color: var(--stone); }
+  .item .body .evidence { color: var(--stone); margin-bottom: 12px; }
+  .item .body code, .item .body pre { background: var(--bg); color: var(--text); padding: 2px 6px; border-radius: 3px; font-size: 12px; }
+  .item .body pre { padding: 12px 16px; overflow-x: auto; margin: 8px 0; }
+  .item .body .fix { background: var(--bg); border-left: 2px solid var(--amber); padding: 10px 14px; margin: 8px 0; font-size: 12px; color: var(--text); }
+  .item .body .fix b { color: var(--amber); font-weight: 500; }
+
+  .bonus { margin-top: 32px; padding: 20px 24px; background: var(--surface); border: 1px dashed var(--amber-dim); border-radius: 4px; }
+  .bonus h3 { color: var(--amber); margin-bottom: 12px; }
+  .bonus ul { margin: 0; padding-left: 20px; font-size: 13px; color: var(--stone); }
+  .bonus li { padding: 4px 0; }
+  .bonus li b { color: var(--text); font-weight: 500; }
+
+  .pioneer { position: fixed; top: 24px; right: 24px; transform: rotate(8deg); background: var(--amber); color: var(--bg); padding: 10px 16px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; box-shadow: 0 4px 20px rgba(218, 119, 86, 0.35); }
+
+  footer { margin-top: 64px; padding-top: 24px; border-top: 1px solid var(--elevated); font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="caption prompt">bettervibe agentic engineering vibe check</div>
+    <h1>PaperClaw</h1>
+    <div class="meta">
+      <b>Python (intended, not yet bootstrapped)</b> · uv · ruff · pyright · pytest · lefthook
+    </div>
+  </div>
+  <div class="gauge">
+    <div class="num">0<small>/100</small></div>
+  </div>
+</header>
+
+<section class="tldr">
+  <div class="row"><div class="k">Verdict</div><div class="v verdict">Cancel your weekend plans. We have work to do.</div></div>
+  <div class="row"><div class="k">Biggest win</div><div class="v"><code>DESIGN.md</code> — a sharp, decision-first M1 doc with locked decisions D1–D8 and named security patterns S1–S7.</div></div>
+  <div class="row"><div class="k">Biggest miss</div><div class="v">Nothing exists beyond the design doc — no manifest, no <code>AGENTS.md</code>, no scripts, no hooks, no code.</div></div>
+  <div class="row"><div class="k">Do this now</div><div class="v">Bootstrap per D1: <code>uv init paperclaw &amp;&amp; uv add --dev ruff pyright pytest lefthook</code>, then commit <code>AGENTS.md</code> + a <code>mise.toml</code> exposing <code>setup</code>/<code>check</code>/<code>dev</code>/<code>test</code>.</div></div>
+  <div class="row"><div class="k">Bonuses</div><div class="v">none</div></div>
+</section>
+
+<h2>Category badges</h2>
+<div class="categories">
+  <div class="cat">
+    <div class="icon">🧱</div>
+    <div class="title">Foundations</div>
+    <div class="score">0 / 30 (one N/A)</div>
+    <span class="badge locked">🔒 Type-Safe Citizen</span>
+  </div>
+  <div class="cat">
+    <div class="icon">⚡</div>
+    <div class="title">Feedback Loops</div>
+    <div class="score">0 / 50</div>
+    <span class="badge locked">🔒 Loop Closer</span>
+  </div>
+  <div class="cat">
+    <div class="icon">🤖</div>
+    <div class="title">Agent Enablement</div>
+    <div class="score">0 / 30 (one N/A)</div>
+    <span class="badge locked">🔒 Agent-Ready</span>
+  </div>
+  <div class="cat">
+    <div class="icon">🚨</div>
+    <div class="title">Blast-Radius Safety</div>
+    <div class="score">0 / 10</div>
+    <span class="badge locked">🔒 Blast-Radius Aware</span>
+  </div>
+</div>
+
+<h2>Findings</h2>
+<div class="items">
+
+  <details class="item" data-vibe="bad" open>
+    <summary><span class="n">01</span><span class="name">AGENTS.md / CLAUDE.md</span><span class="vibe">💀 Broken</span></summary>
+    <div class="body">
+      <div class="evidence">Repo root contains only <code>DESIGN.md</code>, <code>VIBE_CHECK.md</code>, and <code>.claude/</code>. No <code>AGENTS.md</code> or <code>CLAUDE.md</code>. An agent landing fresh has the design intent but no operational guide — how to run, where pure logic lives, what dry-run means, what <code>_quarantine/</code> signals.</div>
+      <div class="fix"><b>Fix:</b> Add a 30-line <code>AGENTS.md</code> at repo root pointing at <code>DESIGN.md</code> for <i>what</i>, plus the bring-up command (<code>mise run check</code>), the boundary rules from §15, and the self-test path.</div>
+    </div>
+  </details>
+
+  <details class="item" data-vibe="bad" open>
+    <summary><span class="n">02</span><span class="name">Strict types / compiler settings</span><span class="vibe">💀 Broken</span></summary>
+    <div class="body">
+      <div class="evidence">No <code>pyproject.toml</code>, no <code>pyrightconfig.json</code>, no <code>mypy.ini</code>. Nothing to typecheck. §11 of <code>DESIGN.md</code> names pyright strict — but it's not wired up.</div>
+      <div class="fix"><b>Fix:</b> <code>uv init</code> the project and add <code>[tool.pyright] strict = ["src"]</code> to <code>pyproject.toml</code>; run <code>uv run pyright</code> in <code>check</code>.</div>
+    </div>
+  </details>
+
+  <details class="item" data-vibe="bad" open>
+    <summary><span class="n">03</span><span class="name">Strict linter / formatter config</span><span class="vibe">💀 Broken</span></summary>
+    <div class="body">
+      <div class="evidence">No <code>ruff.toml</code> and no <code>[tool.ruff]</code> section anywhere (no <code>pyproject.toml</code> exists). Formatter is not wired up.</div>
+      <div class="fix"><b>Fix:</b> Add <code>[tool.ruff] select = ["E","F","I","B","UP","S","SIM","RUF"]</code> and <code>[tool.ruff.format] quote-style = "double"</code> to <code>pyproject.toml</code>; enforce via lefthook.</div>
+    </div>
+  </details>
+
+  <details class="item" data-vibe="na">
+    <summary><span class="n">04</span><span class="name">Schema validation at boundaries</span><span class="vibe">➖ N/A</span></summary>
+    <div class="body">
+      <div class="evidence">No external API surface yet. <code>DESIGN.md</code> §1 scopes v1 to local CLI + MCP; schema validation for the classifier's JSON output will land in M2 (a Pydantic model for <code>ClassificationResult</code>, per §15).</div>
+    </div>
+  </details>
+
+  <details class="item" data-vibe="bad" open>
+    <summary><span class="n">05</span><span class="name">Business logic separated from I/O</span><span class="vibe">💀 Broken</span></summary>
+    <div class="body">
+      <div class="evidence">No code exists. <code>DESIGN.md</code> §15 sketches the right split (pure <code>filing.py</code>, isolated I/O in <code>extract.py</code>/<code>classify.py</code>) but no module is checked in.</div>
+      <div class="fix"><b>Fix:</b> Land <code>src/paperclaw/filing.py</code> with one pure function (<code>derive_path</code>) and a unit test that runs without network or disk — before any LLM glue.</div>
+    </div>
+  </details>
+
+  <details class="item" data-vibe="bad" open>
+    <summary><span class="n">06</span><span class="name">One-command bring-up</span><span class="vibe">💀 Broken</span></summary>
+    <div class="body">
+      <div class="evidence">No <code>README.md</code>, no <code>Justfile</code>/<code>Makefile</code>/<code>mise.toml</code>, no <code>pyproject.toml</code> scripts. A fresh clone has no command to run.</div>
+      <div class="fix"><b>Fix:</b> Commit <code>mise.toml</code> with <code>tasks.setup = "uv sync"</code>, <code>tasks.check = "uv run ruff check &amp;&amp; uv run ruff format --check &amp;&amp; uv run pyright &amp;&amp; uv run pytest"</code> (per §11).</div>
+    </div>
+  </details>
+
+  <details class="item" data-vibe="bad" open>
+    <summary><span class="n">07</span><span class="name">Pre-commit feedback loop</span><span class="vibe">💀 Broken</span></summary>
+    <div class="body">
+      <div class="evidence">No <code>lefthook.yml</code>, no <code>.pre-commit-config.yaml</code>, no <code>.husky/</code>. <code>.git/hooks/</code> only has the default samples. §11 names lefthook + gitleaks + ruff but the file isn't checked in.</div>
+      <div class="fix"><b>Fix:</b> Add <code>lefthook.yml</code> with <code>pre-commit</code> running <code>gitleaks</code>, <code>ruff format</code>, <code>ruff check</code> in parallel; <code>pre-push</code> running <code>pytest</code>. Then <code>lefthook install</code>.</div>
+    </div>
+  </details>
+
+  <details class="item" data-vibe="bad" open>
+    <summary><span class="n">08</span><span class="name">Dead-code guardrail</span><span class="vibe">💀 Broken</span></summary>
+    <div class="body">
+      <div class="evidence">No <code>vulture</code> config, no ruff <code>F401</code>/<code>F841</code> selection (no ruff config at all), no CI step.</div>
+      <div class="fix"><b>Fix:</b> Add <code>F</code> and <code>ERA</code> to ruff <code>select</code> in <code>pyproject.toml</code>; consider <code>uv run vulture src</code> in <code>check</code>.</div>
+    </div>
+  </details>
+
+  <details class="item" data-vibe="bad" open>
+    <summary><span class="n">09</span><span class="name">Logs reachable from the terminal</span><span class="vibe">💀 Broken</span></summary>
+    <div class="body">
+      <div class="evidence">No app exists, so no logging behavior to verify. <code>DESIGN.md</code> doesn't pick a logger or destination either.</div>
+      <div class="fix"><b>Fix:</b> When <code>cli.py</code> lands, default to <code>structlog</code> or stdlib <code>logging</code> to stdout; route to <code>~/library/_audit.jsonl</code> per §S5. Document in <code>AGENTS.md</code>.</div>
+    </div>
+  </details>
+
+  <details class="item" data-vibe="na">
+    <summary><span class="n">10</span><span class="name">Docs stay in sync with code</span><span class="vibe">➖ N/A</span></summary>
+    <div class="body">
+      <div class="evidence">No code yet — <code>DESIGN.md</code> is the only artifact and cannot drift from a codebase that doesn't exist. Revisit in M2 when the CLI lands; consider snapshotting <code>paperclaw --help</code> output.</div>
+    </div>
+  </details>
+
+  <details class="item" data-vibe="bad" open>
+    <summary><span class="n">11</span><span class="name">Agent can self-test E2E</span><span class="vibe">💀 Broken</span></summary>
+    <div class="body">
+      <div class="evidence">No CLI entrypoint, no MCP server, no fixture inbox, no harness script. The agent has no way to drive the system. §11 promises a "fixture inbox with ~10 anonymized PDFs" — none checked in.</div>
+      <div class="fix"><b>Fix:</b> Land <code>tests/fixtures/inbox/</code> with 2–3 sample PDFs and a <code>scripts/smoke.sh</code> that runs <code>uv run paperclaw classify --apply tests/fixtures/inbox</code> against a temp library and asserts exit code + filenames.</div>
+    </div>
+  </details>
+
+  <details class="item" data-vibe="bad" open>
+    <summary><span class="n">12</span><span class="name">Agentic review panel</span><span class="vibe">💀 Broken</span></summary>
+    <div class="body">
+      <div class="evidence">No <code>REVIEW.md</code>, no <code>/review</code> slash command in <code>.claude/</code>, no panel script, no CI workflow that fans out reviewers.</div>
+      <div class="fix"><b>Fix:</b> Add <code>.claude/commands/review.md</code> that spawns parallel specialist subagents (security, python, dry-run-correctness, MCP-surface) tiered by diff size, plus a <code>REVIEW.md</code> listing "do not flag" items (theoretical risks, unchanged code).</div>
+    </div>
+  </details>
+
+  <details class="item" data-vibe="bad" open>
+    <summary><span class="n">13</span><span class="name">Friction proportional to blast radius</span><span class="vibe">💀 Broken</span></summary>
+    <div class="body">
+      <div class="evidence">No <code>CODEOWNERS</code>, no pre-push hook, no danger-zone gating. The future high-blast surfaces are clearly identified in <code>DESIGN.md</code> (S1 path-sanitization, S3 chmod, S5 MCP surface, classifier prompt) but no friction is wired around them yet.</div>
+      <div class="fix"><b>Fix:</b> When those files exist, add a lefthook <code>pre-push</code> rule keyed on paths like <code>src/paperclaw/filing.py</code> or <code>src/paperclaw/mcp_server.py</code> that prints a checklist (path validator covered? MCP exposure reviewed?) and is bypassable with <code>PAPERCLAW_DANGER_OK=1</code>.</div>
+    </div>
+  </details>
+
+  <details class="item" data-vibe="bad" open>
+    <summary><span class="n">14</span><span class="name">Tooling tuned for the agent</span><span class="vibe">💀 Broken</span></summary>
+    <div class="body">
+      <div class="evidence">No hooks or CI exist, so there are no failure messages to inspect for actionable remediation. Nothing to tune yet.</div>
+      <div class="fix"><b>Fix:</b> When hooks land, write each failure message in the form <code>"X failed — run `mise run fmt` to fix"</code> with a copy-pasteable command. Add a <code>.gitleaksignore</code> only when a real false positive shows up, with a comment naming why.</div>
+    </div>
+  </details>
+
+</div>
+
+<section class="bonus">
+  <h3>🎁 Bonus finds</h3>
+  <p class="caption">None spotted. DESIGN.md is sharp (locked decisions with alternatives, S1–S7 security patterns, a "what a reviewer should push back on" §14) — but those are design-doc qualities, not agent-enablement setups checked into the repo.</p>
+</section>
+
+<footer>
+  bettervibe agentic engineering vibe check · 2026-05-13
+</footer>
+
+</body>
+</html>
